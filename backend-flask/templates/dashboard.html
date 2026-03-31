@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Victim Console - Flask</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', sans-serif;
+            background: #f4f7f6;
+        }
+
+        .nav {
+            background: #c31432;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .wallet-val {
+            font-size: 36px;
+            font-weight: 800;
+            color: #e74c3c;
+            margin: 15px 0;
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            background: #eee;
+        }
+
+        .tab-btn.active {
+            background: #c31432;
+            color: white;
+        }
+
+        .feed {
+            height: 350px;
+            overflow-y: auto;
+            background: #fcfcfc;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .msg {
+            padding: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            background: #240b36;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .badge {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="nav">
+        <h2 style="margin: 0;">🛡️ Node Victim-Alpha (Flask)</h2>
+        <div>
+            <span id="user-display" style="margin-right: 20px;"></span>
+            <button onclick="window.location.href='/'"
+                style="background: transparent; border: 1px solid white; color: white; padding: 5px 15px; border-radius: 6px; cursor: pointer;">Disconnect</button>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h3 style="margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px;">💳 Ledger</h3>
+            <div id="balance" class="wallet-val">$0.00</div>
+            <div style="color: #666; font-size: 13px;">
+                Verified Email:<br />
+                <strong id="email" style="color: #333;">...</strong>
+            </div>
+
+            <h3 style="margin-top: 40px; border-bottom: 2px solid #eee; padding-bottom: 10px;">Endpoint Status</h3>
+            <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
+                <div><span class="badge">XSS_VULNERABLE: TRUE</span></div>
+                <div><span class="badge">CSRF_PROTECTION: NONE</span></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="tab-bar">
+                <button onclick="changeTab('chat')" id="btn-chat" class="tab-btn active">🌐 Community Feed</button>
+                <button onclick="changeTab('transfer')" id="btn-transfer" class="tab-btn">📤 Payments</button>
+                <button onclick="changeTab('account')" id="btn-account" class="tab-btn">👤 Account</button>
+            </div>
+
+            <div id="tab-chat" class="tab-content">
+                <h3 style="margin-top: 0;">Global Wall (XSS Vector)</h3>
+                <div id="feed" class="feed">Loading messages...</div>
+                <form onsubmit="postMsg(event)">
+                    <textarea id="msgInput" placeholder="Send a message to the wall..."></textarea>
+                    <button type="submit" class="action-btn">Post to Wall</button>
+                </form>
+            </div>
+
+            <div id="tab-transfer" class="tab-content" style="display: none;">
+                <h3>Wire Transfer (CSRF Vector)</h3>
+                <form onsubmit="transfer(event)">
+                    <input id="toInput" placeholder="Receiver Identifier" />
+                    <input id="amountInput" type="number" placeholder="Amount ($)" />
+                    <button type="submit" class="action-btn">Confirm Transfer</button>
+                </form>
+            </div>
+
+            <div id="tab-account" class="tab-content" style="display: none;">
+                <h3>Identity Management</h3>
+                <form onsubmit="updateEmail(event)">
+                    <input id="emailInput" type="email" placeholder="New recovery email" />
+                    <button type="submit" class="action-btn">Update Identity</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const user = localStorage.getItem('user') || 'walid';
+        document.getElementById('user-display').innerHTML = `Node: <strong>\${user}</strong>`;
+
+        async function refresh() {
+            const uRes = await fetch(`/api/user/\${user}`);
+            const userData = await uRes.json();
+            document.getElementById('balance').innerText = `$\${userData.balance}`;
+            document.getElementById('email').innerText = userData.email;
+
+            const mRes = await fetch('/api/messages');
+            const msgs = await mRes.json();
+            const feed = document.getElementById('feed');
+            feed.innerHTML = msgs.map(m => `
+                <div class="msg">
+                    <strong style="color: #c31432;">\${m.user}:</strong>
+                    <!-- VULNERABILITY: Stored XSS -->
+                    <div style="margin-top: 5px; padding-left: 10px;">\${m.text}</div>
+                </div>
+            `).join('');
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        async function postMsg(e) {
+            e.preventDefault();
+            const text = document.getElementById('msgInput').value;
+            await fetch('/api/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user, text })
+            });
+            document.getElementById('msgInput').value = '';
+            refresh();
+        }
+
+        async function transfer(e) {
+            e.preventDefault();
+            const to = document.getElementById('toInput').value;
+            const amount = document.getElementById('amountInput').value;
+            await fetch('/api/transfer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ to, amount })
+            });
+            refresh();
+        }
+
+        async function updateEmail(e) {
+            e.preventDefault();
+            const email = document.getElementById('emailInput').value;
+            await fetch('/api/update-profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            refresh();
+        }
+
+        function changeTab(t) {
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + t).style.display = 'block';
+            document.getElementById('btn-' + t).classList.add('active');
+        }
+
+        refresh();
+        setInterval(refresh, 5000);
+    </script>
+</body>
+
+</html>

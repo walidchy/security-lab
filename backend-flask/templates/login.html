@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flask Security Station - Login</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #c31432 0%, #240b36 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .box {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        h2 {
+            text-align: center;
+            color: #c31432;
+            margin-bottom: 30px;
+        }
+
+        .field {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #666;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            background: #c31432;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .alert {
+            margin-top: 20px;
+            text-align: center;
+            color: #c31432;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="box">
+        <h2>🔥 Flask Victim Portal</h2>
+        <form id="login-form">
+            <div class="field">
+                <label>Access Key (Username)</label>
+                <input type="text" id="username" value="walid">
+            </div>
+            <div class="field">
+                <label>Secret Phrase (Password)</label>
+                <input type="password" id="password" value="walid">
+            </div>
+            <button type="submit" class="btn">Authenticate</button>
+        </form>
+        <div id="status" class="alert"></div>
+        <div
+            style="margin-top: 25px; font-size: 11px; color: #888; text-align: center; border-top: 1px solid #eee; pt: 15px;">
+            <p>Academic Purpose Only</p>
+            <p>Valid Keys: <strong>walid / walid</strong></p>
+        </div>
+    </div>
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: u, password: p })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    localStorage.setItem('user', u);
+                    window.location.href = '/dashboard';
+                } else {
+                    document.getElementById('status').innerText = 'Access Denied';
+                }
+            } catch (err) { document.getElementById('status').innerText = 'Bridge Offline'; }
+        });
+    </script>
+</body>
+
+</html>
