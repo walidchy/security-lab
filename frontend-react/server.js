@@ -84,4 +84,4 @@ app.post('/api/reset', (req, res) => {
     res.json({ success: true, message: 'System state reset' });
 });
 
-app.listen(PORT, () => console.log(`Victim React Backend: http://localhost:${PORT}`));
+app.listen(PORT, '127.0.0.1', () => console.log(`Victim React Backend: http://127.0.0.1:${PORT}`));

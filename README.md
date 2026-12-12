@@ -7,7 +7,7 @@
 [![Angular](https://img.shields.io/badge/Angular-17.x-DD0031?logo=angular&logoColor=white)](https://angular.io/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.x-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 
-An advanced, full-stack educational environment designed to demonstrate, analyze, and mitigate common web vulnerabilities. This project provides a safe, sandboxed environment for security researchers and students to experiment with attacks in real-world scenarios.
+A local teaching lab for studying common web vulnerabilities and their mitigations. The apps are intentionally vulnerable. Run them on loopback with disposable data, and keep public demonstrations to screenshots and defensive findings.
 
 ---
 
@@ -31,7 +31,7 @@ graph TD
 
 ---
 
-## 🚀 Quick Start Guide (Windows)
+## 🚀 Local setup on Windows
 
 ### 1. Prerequisites
 - **Python 3.x** & **Pip**
