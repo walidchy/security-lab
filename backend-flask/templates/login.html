@@ -8,7 +8,8 @@
     <style>
         body {
             margin: 0;
-            padding: 0;
+            box-sizing: border-box;
+            padding: 16px;
             font-family: 'Segoe UI', sans-serif;
             background: linear-gradient(135deg, #c31432 0%, #240b36 100%);
             min-height: 100vh;
@@ -19,10 +20,11 @@
         }
 
         .box {
+            box-sizing: border-box;
             width: 100%;
             max-width: 400px;
             background: white;
-            padding: 40px;
+            padding: clamp(20px, 6vw, 40px);
             border-radius: 20px;
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
         }
@@ -50,6 +52,7 @@
             border: 2px solid #eee;
             border-radius: 8px;
             box-sizing: border-box;
+            font: inherit;
         }
 
         .btn {
@@ -78,16 +81,16 @@
         <h2>🔥 Flask Victim Portal</h2>
         <form id="login-form">
             <div class="field">
-                <label>Access Key (Username)</label>
-                <input type="text" id="username" value="walid">
+                <label for="username">Access Key (Username)</label>
+                <input type="text" id="username" autocomplete="username" value="walid">
             </div>
             <div class="field">
-                <label>Secret Phrase (Password)</label>
-                <input type="password" id="password" value="walid">
+                <label for="password">Secret Phrase (Password)</label>
+                <input type="password" id="password" autocomplete="current-password" value="walid">
             </div>
             <button type="submit" class="btn">Authenticate</button>
         </form>
-        <div id="status" class="alert"></div>
+        <div id="status" class="alert" role="status"></div>
         <div
             style="margin-top: 25px; font-size: 11px; color: #888; text-align: center; border-top: 1px solid #eee; pt: 15px;">
             <p>Academic Purpose Only</p>

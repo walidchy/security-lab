@@ -73,10 +73,9 @@ const Dashboard = ({ user, onLogout }) => {
     }
 
     const styles = {
-        container: { minHeight: '100vh', background: '#f0f2f5', padding: '20px', fontFamily: 'Segoe UI, sans-serif' },
-        nav: { background: '#1e3c72', color: 'white', padding: '15px 30px', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' },
-        grid: { display: 'grid', gridTemplateColumns: '300px 1fr', gap: '20px' },
-        card: { background: 'white', padding: '20px', borderRadius: '12px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' },
+        container: { minHeight: '100vh', background: '#f0f2f5', padding: 'clamp(12px, 3vw, 20px)', fontFamily: 'Segoe UI, sans-serif' },
+        nav: { background: '#1e3c72', color: 'white', padding: '15px clamp(16px, 3vw, 30px)', borderRadius: '12px', display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' },
+        card: { background: 'white', padding: 'clamp(16px, 3vw, 20px)', borderRadius: '12px', overflowWrap: 'anywhere', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' },
         tag: { padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: 'bold' },
         message: { padding: '12px', borderBottom: '1px solid #eee', position: 'relative' },
         input: { width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '10px', boxSizing: 'border-box' },
@@ -93,7 +92,7 @@ const Dashboard = ({ user, onLogout }) => {
                 </div>
             </div>
 
-            <div style={styles.grid}>
+            <div className="dashboard-grid">
                 <div style={styles.card}>
                     <h3 style={{ marginTop: 0, borderBottom: '2px solid #eee', paddingBottom: '10px' }}>💰 Wallet</h3>
                     <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#2ecc71', margin: '20px 0' }}>
@@ -115,8 +114,8 @@ const Dashboard = ({ user, onLogout }) => {
                     </div>
                 </div>
 
-                <div>
-                    <div style={{ marginBottom: '20px', display: 'flex', gap: '10px' }}>
+                <div style={{ minWidth: 0 }}>
+                    <div style={{ marginBottom: '20px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                         <button onClick={() => setActiveTab('chat')} style={{ ...styles.btn, background: activeTab === 'chat' ? '#1e3c72' : '#ccc' }}>💬 Global Live Feed</button>
                         <button onClick={() => setActiveTab('bank')} style={{ ...styles.btn, background: activeTab === 'bank' ? '#1e3c72' : '#ccc' }}>🏦 Quick Transfer</button>
                         <button onClick={() => setActiveTab('security')} style={{ ...styles.btn, background: activeTab === 'security' ? '#1e3c72' : '#ccc' }}>🔐 Account Security</button>

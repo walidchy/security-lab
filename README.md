@@ -105,6 +105,8 @@ Once all systems are running, open the **[Master Hacker Portal](http://localhost
 
 ## 🛡️ Mitigation & Defense
 
+Use disposable local data for the lab. Treat the demo controls as teaching aids and review the server-side code when assessing which protections apply to a route.
+
 The unique feature of this lab is the **"Security Mode"** toggle.
 
 1.  **Toggle Security:** Click the blue 🛡️ button in the Hacker Portal.
@@ -112,7 +114,7 @@ The unique feature of this lab is the **"Security Mode"** toggle.
     *   **SQLi:** Switches from string formatting to **Parameterized Queries**.
     *   **XSS:** Implements **HTML Escaping** to render scripts as harmless text.
     *   **CSRF:** Enables **Custom Header Validation** and stricter session policies.
-3.  **Retest:** Try the same attacks again; they will all fail with "403 Forbidden" or "Secure" messages.
+3.  **Review results:** Record the observed response and any changes in application state. Coverage depends on the route and the controls it implements.
 
 ---
 
