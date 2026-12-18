@@ -1,19 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { login } from '../services/api';
 
 const Login = ({ onLogin }) => {
-    const [username, setUsername] = useState('walid');
-    const [password, setPassword] = useState('walid');
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
     const [error, setError] = useState(null);
-
-    useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        const preload = params.get('u');
-        if (preload) {
-            setUsername(preload);
-            setPassword('any_password');
-        }
-    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();

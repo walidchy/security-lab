@@ -2,28 +2,16 @@ import { TestBed } from '@angular/core/testing';
 import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AppComponent],
-    }).compileComponents();
-  });
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it(`should have the 'angular-app' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('angular-app');
-  });
-
-  it('should render title', () => {
+  it('starts signed out and masks the password', async () => {
+    await TestBed.configureTestingModule({ imports: [AppComponent] }).compileComponents();
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, angular-app');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-login')).not.toBeNull();
+    expect(root.querySelector('app-dashboard')).toBeNull();
+    await fixture.whenStable();
+    expect(root.querySelector<HTMLInputElement>('#username')?.value).toBe('');
+    expect(root.querySelector<HTMLInputElement>('#password')?.value).toBe('');
+    expect(root.querySelector<HTMLInputElement>('#password')?.type).toBe('password');
   });
 });
