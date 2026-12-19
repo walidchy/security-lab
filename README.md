@@ -33,6 +33,12 @@ The tests check the initial signed-out state and password masking. They do not s
 | `backend-flask/` | Flask routes, session handling and the MySQL teaching schema |
 | `attacker-portal/` | Unsafe teaching material. Exclude it from builds and hosting. |
 
+## What the checks cover
+
+The [React test](frontend-react/src/App.test.js) and [Angular login test](frontend-angular/src/app/login/login.component.spec.ts) exercise the clients in isolation. No database credentials or environment file are needed. Stop at the signed-out screen for visual comparison. Do not publish the backend or connect it to external accounts.
+
+[Angular layout](https://walidchyboub.com/projects/security-lab/#screen/2)
+
 ## Defensive review
 
 Record the expected behavior, the component responsible, and the regression test for each fix. Review parameterized database access, server-side authorization, output escaping, request validation and rate limits separately. Passing the interface checks does not establish backend security. Do not use real credentials or point lab code at external services.
