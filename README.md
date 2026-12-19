@@ -2,6 +2,12 @@
 
 A local teaching project by [Walid Chy](https://github.com/walidchy) for comparing React and Angular interfaces and reviewing defensive design. **The application is intentionally vulnerable.** Keep it isolated, use fictional records, and never publish it as a public service.
 
+## Compare the forms offline
+
+Review the signed-out React and Angular screens at desktop and phone widths. Compare input labels and keyboard focus without entering credentials or contacting the Flask service.
+
+![React sign-in screen with a fictional username](docs/screenshots/react.webp)
+
 ## Review the interfaces safely
 
 Use Git, Node.js 22, npm and Chrome. Both frontend tests run without a database or API. From a fresh checkout, open a terminal and run the following commands.
