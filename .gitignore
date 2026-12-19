@@ -166,3 +166,15 @@ yarn-error.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+.env.*
+!.env.example
+*.pem
+*.key
+*.sqlite*
+*.dump
+.angular/
+coverage/
+*.har
+*.pcap
+*.pcapng
