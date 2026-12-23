@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}{{ g.user.name }} · Petty Cash{% endblock %}
+{% block session %}
+<form method="post" action="{{ url_for('sign_out') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <span>Signed in as <strong>{{ g.user.name }}</strong></span>
+  <button class="quiet">Sign out</button>
+</form>
+{% endblock %}
+{% block main %}
+{% for kind, text in get_flashed_messages(with_categories=true) %}<p class="note {{ kind }}" role="status">{{ text }}</p>{% endfor %}
+<div class="columns">
+  <section class="sheet" aria-labelledby="balance">
+    <h1 id="balance">Your balance</h1>
+    <p class="amount">{{ g.user.balance | money }}</p>
+    <form class="row" method="post" action="{{ url_for('transfer') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Send to
+        <select name="to" required>
+          <option value="">Choose a member</option>
+          {% for other in others %}<option>{{ other.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Amount in MAD <input name="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required></label>
+      <button>Send</button>
+    </form>
+    <h2>Latest transfers</h2>
+    <table>
+      <thead><tr><th>Date</th><th>Member</th><th>Amount</th></tr></thead>
+      <tbody>
+        {% for row in transfers %}
+        <tr><td>{{ row.sent[:16] }}</td><td>{{ row.payee if row.outgoing else row.payer }}</td><td class="{{ 'out' if row.outgoing else 'in' }}">{{ '−' if row.outgoing else '+' }}{{ row.amount | money }}</td></tr>
+        {% else %}
+        <tr><td colspan="3">No transfers yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="sheet" aria-labelledby="board">
+    <h2 id="board">Notes for everyone</h2>
+    <form method="post" action="{{ url_for('message') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Your note <textarea name="text" rows="2" maxlength="280" required></textarea></label>
+      <button>Post note</button>
+    </form>
+    <ul>
+      {% for row in messages %}
+      <li><p><strong>{{ row.name }}</strong> <time>{{ row.sent[:16] }}</time></p><p>{{ row.text }}</p></li>
+      {% else %}
+      <li><p>The board is empty.</p></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

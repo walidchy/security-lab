@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d4a40">
+  <title>{% block title %}Petty Cash{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='mark.svg') }}" width="36" height="36" alt=""> Petty Cash</a>
+    {% block session %}{% endblock %}
+  </header>
+  <main>{% block main %}{% endblock %}</main>
+  <footer>The reference service of Security Lab. Members and money are fictional.</footer>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Sign in · Petty Cash{% endblock %}
+{% block main %}
+<form class="sheet narrow" method="post">
+  <h1>Sign in</h1>
+  <p>Use a name and password from <code>flask --app app demo</code>.</p>
+  {% if error %}<p class="note error" role="alert">{{ error }}</p>{% endif %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Name <input name="name" value="{{ name }}" autocomplete="username" autocapitalize="none" required autofocus></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button>Sign in</button>
+</form>
+{% endblock %}

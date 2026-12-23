@@ -1,0 +1,25 @@
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS transfers;
+DROP TABLE IF EXISTS users;
+
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL CHECK (password LIKE 'scrypt:%'),
+  balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0)
+);
+
+CREATE TABLE transfers (
+  id INTEGER PRIMARY KEY,
+  payer INTEGER NOT NULL REFERENCES users (id),
+  payee INTEGER NOT NULL REFERENCES users (id),
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  sent TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE messages (
+  id INTEGER PRIMARY KEY,
+  author INTEGER NOT NULL REFERENCES users (id),
+  text TEXT NOT NULL CHECK (length(text) <= 280),
+  sent TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

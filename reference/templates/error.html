@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% set reasons = {
+  400: ('This form has expired.', 'Go back, reload the page and send it again.'),
+  404: ('This page is not in the book.', 'The address is wrong or the page has moved.'),
+  413: ('This request is too large.', 'Shorten your text and try again.'),
+  429: ('Too many tries.', 'Wait a minute, then try again.'),
+  500: ('Something went wrong here.', 'The details are in the server log. Try again later.')
+} %}
+{% set reason = reasons.get(code, ('This request was refused.', 'Go back and try another way.')) %}
+{% block title %}{{ reason[0] }} · Petty Cash{% endblock %}
+{% block main %}
+<section class="sheet narrow">
+  <p class="code">Error {{ code }}</p>
+  <h1>{{ reason[0] }}</h1>
+  <p>{{ reason[1] }}</p>
+  <a class="button" href="{{ url_for('home') }}">Back to Petty Cash</a>
+</section>
+{% endblock %}

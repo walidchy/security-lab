@@ -1,0 +1,71 @@
+@font-face { font-family: Plex; src: url(fonts/plex-sans-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Plex; src: url(fonts/plex-sans-600.woff2) format("woff2"); font-weight: 600; font-display: swap }
+@font-face { font-family: Plex Mono; src: url(fonts/plex-mono-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Plex Mono; src: url(fonts/plex-mono-600.woff2) format("woff2"); font-weight: 600; font-display: swap }
+
+:root {
+  --mat: #1d4a40;
+  --paper: #fbfcf6;
+  --bar: #eaf3e6;
+  --line: #cddccd;
+  --ink: #14231d;
+  --soft: #51635a;
+  --red: #c4301d;
+  --green: #17633f;
+}
+* { box-sizing: border-box; margin: 0 }
+body {
+  display: flex; flex-direction: column; min-height: 100vh; padding: 0 clamp(16px, 4vw, 48px);
+  background: var(--mat) linear-gradient(#ffffff0d 1px, transparent 1px) 0 0 / 32px 32px;
+  background-image: linear-gradient(#ffffff0d 1px, transparent 1px), linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
+  color: var(--ink); font: 400 1rem/1.5 Plex, system-ui, sans-serif;
+}
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; width: min(100%, 1120px); margin: 0 auto; padding: 24px 0; color: #fff }
+header form { display: flex; align-items: center; gap: 16px }
+.brand { display: flex; align-items: center; gap: 12px; color: inherit; font-size: 1.25rem; font-weight: 600; text-decoration: none }
+.brand img { border: 1px solid #ffffff40; border-radius: 9px }
+main { flex: 1; display: grid; align-content: start; gap: 20px; width: min(100%, 1120px); margin: 0 auto; padding: 16px 0 40px }
+footer { width: min(100%, 1120px); margin: 0 auto; padding: 0 0 24px; color: #c9dcd2; font-size: .875rem }
+
+.sheet { position: relative; padding: clamp(24px, 4vw, 40px); border-radius: 4px; background: var(--paper); box-shadow: 0 2px 0 #0003, 0 18px 40px #0004 }
+.narrow { width: min(100%, 420px); margin: clamp(8px, 8vh, 72px) auto }
+.columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 24px }
+h1 { font-size: 1.625rem; line-height: 1.2 }
+h2 { font-size: 1.125rem }
+.sheet > h2 + form { margin-top: 16px }
+.sheet > h2 + form button { justify-self: start }
+.sheet > h2:not(:first-child) { margin: 36px 0 12px }
+h1 + p { margin-top: 8px; color: var(--soft) }
+code, .amount, .code, table, time { font-family: Plex Mono, monospace }
+code { font-size: .9em }
+.code { color: var(--red); font-weight: 600 }
+.amount { margin: 4px 0 28px !important; color: var(--ink) !important; font-size: clamp(2rem, 6vw, 3.25rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.2 }
+
+form:not(header form) { display: grid; gap: 16px }
+.narrow p + input + label { margin-top: 24px }
+.row { grid-template-columns: 1fr 1fr auto; align-items: end }
+label { display: grid; gap: 6px; font-weight: 600 }
+input, select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid #8fa598; border-radius: 6px; background: #fff; color: inherit; font: 400 1rem/1.5 Plex, sans-serif }
+textarea { resize: vertical }
+button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 6px; background: var(--mat); color: #fff; font: 600 1rem/1 Plex, sans-serif; text-decoration: none; cursor: pointer }
+button:hover, .button:hover { background: #123329 }
+.button { margin-top: 24px }
+.quiet { min-height: 40px; padding: 0 16px; border: 1.5px solid #ffffff70; background: none }
+:focus-visible { outline: 3px solid #f0a63a; outline-offset: 2px }
+
+table { width: 100%; border-collapse: collapse; font-size: .875rem }
+th { padding: 6px 12px; color: var(--soft); font-weight: 400; text-align: start }
+td { padding: 9px 12px }
+tbody tr:nth-child(odd) { background: var(--bar) }
+th:last-child, td:last-child:not([colspan]) { text-align: end; white-space: nowrap }
+.in { color: var(--green); font-weight: 600 }
+.note { padding: 12px 18px; border-inline-start: 5px solid var(--green); border-radius: 4px; background: var(--paper); font-weight: 600 }
+.note.error { border-color: var(--red); color: #99220f; background: #fdece8 }
+.sheet .note { margin-top: 20px }
+
+ul { margin-top: 20px; padding: 0; list-style: none }
+li { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere }
+time { margin-inline-start: 8px; color: var(--soft); font-size: .8125rem }
+
+@media (max-width: 860px) { .columns { grid-template-columns: 1fr } }
+@media (max-width: 560px) { .row { grid-template-columns: 1fr } th, td { padding-inline: 8px } td:first-child { font-size: .75rem } }
