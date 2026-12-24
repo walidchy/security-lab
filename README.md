@@ -1,59 +1,86 @@
 # Security Lab
 
-A teaching project by [Walid Chyboub](https://github.com/walidchy): a small money app, built **deliberately vulnerable**, next to a working version that fixes every weak spot, and a code review that marks them side by side.
+[![CI](https://github.com/walidchy/security-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/walidchy/security-lab/actions/workflows/ci.yml)
 
-**Run it on your own computer, with fictional data.** Never put it on the open internet.
+A small money app that is **vulnerable on purpose**, the same app written safely, and a code review that puts both side by side. By [Walid Chyboub](https://github.com/walidchy).
 
-## What is inside
+**Keep the lab on your own computer and use fictional data. Never publish it as a service.**
 
-| Part | What it is |
-| --- | --- |
-| [`review/`](review/) | A code review that marks twelve weak spots in the lab and shows the fix and the test for each. Open `review/index.html`, or read it live at [walidchyboub.com/demos/security-lab](https://walidchyboub.com/demos/security-lab/). |
-| [`reference/`](reference/) | **Petty Cash** — the same app written safely in Flask: bound queries, hashed passwords, form tokens, closed cookies, sign-in limits and checked amounts. One test proves each protection. Needs only Python. |
-| [`frontend-react/`](frontend-react/) | The victim client in React 19 and Vite. |
-| [`frontend-angular/`](frontend-angular/) | The same victim client in Angular 22. |
-| [`backend-flask/`](backend-flask/) | The deliberately vulnerable service the two clients talk to. |
-| [`attacker-portal/`](attacker-portal/) | Unsafe teaching material — the attacks the review explains. Keep it out of every build and never host it. |
+![The cover of the code review: twelve findings placed on the way of a request](docs/screenshots/review.webp)
 
-## The reference service
+## Start with the review
 
-`reference/` is the part to read first. It answers every finding in the review, and its tests are the proof.
+Open [`review/index.html`](review/index.html) in a browser. It needs no server.
+
+Each of the twelve findings shows the weak line in red, the same step in the safe version in blue, and the test that proves the fix. The listings are read from the source files, so they always match the code.
+
+![The first finding: a sign-in query built from text, beside a query with a bound value](docs/screenshots/finding.webp)
+
+## Try the safe version
+
+Petty Cash does what the lab does, with every protection in place. It needs Python 3.11 or later and no database server.
 
 ```sh
-cd reference
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
-python -m pytest            # one test per finding, plus two for everyday use
-flask --app app demo        # three fictional members, with fresh passwords
-flask --app app run         # http://127.0.0.1:5000
+git clone https://github.com/walidchy/security-lab.git
+cd security-lab/reference
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+flask --app app demo              # three fictional members with new passwords
+flask --app app run --port 5001
 ```
 
-## The clients
+Open <http://127.0.0.1:5001> and sign in with a name and password from the third command. On Windows, activate the environment with `.venv\Scripts\activate`. Safari accepts the protected session cookie only over HTTPS, so use Chrome, Edge or Firefox.
 
-Each client builds and tests on its own, with no database and no network. Use Node.js 22 or later.
+![Petty Cash with a balance, the latest transfers and notes for everyone](docs/screenshots/service.webp)
 
-```sh
-cd frontend-react     # or frontend-angular
-npm ci
-npm test              # the signed-out state, password masking, and the account flow
-npm run build
-```
+## Run the whole lab
 
-The tests send no sign-in request. They stop at the screens, so they are safe to run anywhere.
-
-![The React client's sign-in screen, with a fictional member](docs/screenshots/react.webp)
-
-## The whole lab
-
-To see the attacks and their fixes in motion, the vulnerable service has to run. It needs MySQL or MariaDB.
+The vulnerable service needs MySQL or MariaDB with an empty root password on your own computer. Change `db_config` in `backend-flask/app.py` if yours differs.
 
 ```sh
-mysql < backend-flask/setup_db.sql          # creates the lab from scratch; run it again to reset
+mysql -u root < backend-flask/setup_db.sql
 cd backend-flask
 pip install -r requirements.txt
-python app.py                               # http://127.0.0.1:5000
+python app.py
 ```
 
-Then start a client (`npm start` in `frontend-react` on `localhost:3000`, or `frontend-angular` on `localhost:4200`) and sign in with a member from `setup_db.sql`. The browser must use `localhost`, not `127.0.0.1`, or the session cookie is dropped.
+Start one client in a second terminal. Both need Node.js 22.22 or later.
 
-Read the review beside the code, make a change in the vulnerable service, and watch the matching test in `reference/` go green. Passing the client tests does not make the backend safe — the backend has its own review and its own tests.
+| Client | Commands | Address |
+| --- | --- | --- |
+| React 19 with Vite | `cd frontend-react`, `npm ci`, `npm start` | <http://localhost:3000> |
+| Angular 22 | `cd frontend-angular`, `npm ci`, `npm start` | <http://localhost:4200> |
+
+The three fictional members are in `setup_db.sql`. To put the lab back to its first state, stop the service and run that file again. Use `localhost` in the address: with `127.0.0.1`, the browser holds the session cookie back.
+
+| React | Angular |
+| --- | --- |
+| ![The account page in the React client](docs/screenshots/react.webp) | ![The same page in the Angular client](docs/screenshots/angular.webp) |
+
+## Repository map
+
+| Folder | What it holds |
+| --- | --- |
+| `review/` | The finished code review |
+| `tools/` | `review.py`, which builds the review from the source |
+| `reference/` | Petty Cash, the safe version, and its tests |
+| `backend-flask/` | The vulnerable Flask service and its database |
+| `frontend-react/`, `frontend-angular/` | Two clients with the same screens |
+| `shared/` | The styles that both clients use |
+| `attacker-portal/` | Unsafe teaching material. Leave it out of every build and never host it. `frontend-react/public/csrf-attack.html` belongs to it. |
+
+## Tests
+
+```sh
+cd reference && pip install -r requirements-dev.txt && pytest
+cd frontend-react && npm test
+cd frontend-angular && npm test
+python tools/review.py --check
+```
+
+The tests of the safe version prove each fix. The client tests use a stand-in for the service and check labels, password masking, error messages and the way through sign-in. They say nothing about the security of the vulnerable service. The last command fails when the review no longer matches the code; `python tools/review.py` builds it again.
+
+## Credits
+
+[IBM Plex](https://github.com/IBM/plex) is used under the SIL Open Font License. The findings link to [CWE](https://cwe.mitre.org) and the [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org).
