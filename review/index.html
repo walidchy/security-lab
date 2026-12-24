@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security Lab · Code review</title>
+  <meta name="description" content="Twelve weak spots in a deliberately vulnerable app, each beside its fix and the test that proves it.">
+  <meta name="theme-color" content="#1d4a40">
+  <meta property="og:title" content="Security Lab · Code review">
+  <meta property="og:description" content="Twelve weak spots in a deliberately vulnerable app, each beside its fix and the test that proves it.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://walidchyboub.com/demos/security-lab/">
+  <meta property="og:image" content="https://walidchyboub.com/demos/security-lab/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://walidchyboub.com/demos/security-lab/">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="review.css">
+  <script src="review.js" defer></script>
+</head>
+<body>
+<!-- Built by tools/review.py. Edit the findings there. -->
+<a class="skip" href="#sign-in-query">Skip to the first finding</a>
+<header>
+  <a class="brand" href="#top"><img src="mark.svg" width="40" height="40" alt=""> Security Lab</a>
+  <nav aria-label="Findings"><ol><li><a href="#sign-in-query"><span>01</span> The sign-in query is built from text</a></li><li><a href="#messages"><span>02</span> Messages are shown as HTML</a></li><li><a href="#any-account"><span>03</span> Anyone can read any account</a></li><li><a href="#passwords"><span>04</span> Passwords are stored as plain text</a></li><li><a href="#other-origins"><span>05</span> Transfers trust requests from elsewhere</a></li><li><a href="#signing-key"><span>06</span> The signing key is in the source</a></li><li><a href="#switch"><span>07</span> Anyone can switch the protections off</a></li><li><a href="#cross-origin"><span>08</span> Every origin may use the session</a></li><li><a href="#cookie"><span>09</span> Scripts can read the session cookie</a></li><li><a href="#tries"><span>10</span> Sign-in can be tried without limit</a></li><li><a href="#amounts"><span>11</span> A transfer can be negative</a></li><li><a href="#errors"><span>12</span> Errors repeat the database’s message</a></li></ol></nav>
+  <p><a href="https://github.com/walidchy/security-lab">Source on GitHub</a></p>
+</header>
+<main>
+  <section class="sheet cover" id="top">
+    <p class="print"><span>Code review</span> <span class="high">7 high</span> <span class="medium">4 medium</span> <span class="low">1 low</span></p>
+    <h1>Twelve weak spots, marked and fixed</h1>
+    <p class="text">Security Lab is vulnerable on purpose. This review marks its weak lines in <strong class="red">red</strong>. Below each one, in <strong class="blue">blue</strong>, is the same step in a working reference service, with the test that proves it.</p>
+    <h2>Where each check belongs</h2>
+    <ol class="route"><li><h3>Browser</h3><p>What a request may bring</p><ul><li><a href="#other-origins"><span>5<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Transfers trust requests from elsewhere</a></li><li><a href="#cross-origin"><span>8<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Every origin may use the session</a></li><li><a href="#cookie"><span>9<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Scripts can read the session cookie</a></li></ul></li><li><h3>Service</h3><p>Who may do what</p><ul><li><a href="#any-account"><span>3<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Anyone can read any account</a></li><li><a href="#signing-key"><span>6<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> The signing key is in the source</a></li><li><a href="#switch"><span>7<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Anyone can switch the protections off</a></li><li><a href="#tries"><span>10<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Sign-in can be tried without limit</a></li><li><a href="#amounts"><span>11<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> A transfer can be negative</a></li></ul></li><li><h3>Database</h3><p>How data is asked for and kept</p><ul><li><a href="#sign-in-query"><span>1<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> The sign-in query is built from text</a></li><li><a href="#passwords"><span>4<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Passwords are stored as plain text</a></li></ul></li><li><h3>Page</h3><p>What goes back to the visitor</p><ul><li><a href="#messages"><span>2<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Messages are shown as HTML</a></li><li><a href="#errors"><span>12<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M24 4C8 5 1 18 1 48 1 80 8 95 30 97 58 100 88 99 96 88 101 78 100 24 93 11 86 1 52 1 10 9"/></svg></span> Errors repeat the database’s message</a></li></ul></li></ol>
+    <p class="small">The ratings assume that the code is open to the internet. The lab itself belongs on your own computer, with fictional data.</p>
+  </section>
+  
+<article class="sheet" id="sign-in-query" aria-labelledby="sign-in-query-title">
+  <p class="print"><span>Finding 01</span> <span class="high">High</span> <span>Database</span></p>
+  <h2 id="sign-in-query-title">The sign-in query is built from text</h2>
+  <p class="text">The name and the password are pasted into the query. The database cannot tell where the question ends and the visitor’s text begins.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L58">backend-flask/app.py</a></figcaption><ol><li><span class="n">58</span><code style="--lead:0">def login():</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">70</span><code style="--lead:12"><mark>query = f"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>Text becomes part of the query.</em></li><li class="gap" aria-hidden="true"></li><li><span class="n">72</span><code style="--lead:12">cursor.execute(query)</code></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">The query has fixed words and a placeholder. The value travels beside it and is only compared, so a quote is just a letter in a name.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L73">reference/app.py</a></figcaption><ol><li><span class="n">73</span><code style="--lead:0">name, password = request.form.get('name', ''), request.form.get('password', '')</code></li><li class="marked"><span class="n">74</span><code style="--lead:0"><mark>user = database().execute('SELECT id, password FROM users WHERE name = ?', (name,)).fetchone()<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>The value travels beside the query.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L58"><code>test_a_quote_in_a_name_stays_text</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/89.html">CWE-89</a> SQL injection</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html">OWASP: SQL Injection Prevention</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="messages" aria-labelledby="messages-title">
+  <p class="print"><span>Finding 02</span> <span class="high">High</span> <span>Page</span></p>
+  <h2 id="messages-title">Messages are shown as HTML</h2>
+  <p class="text">The page inserts each message as HTML. What one visitor writes can change the page that every other visitor sees.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/frontend-react/src/components/Dashboard.jsx#L80">frontend-react/src/components/Dashboard.jsx</a></figcaption><ol><li><span class="n">80</span><code style="--lead:0">{messages.map(message =&gt; (</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">83</span><code style="--lead:4"><mark>&lt;div dangerouslySetInnerHTML={{ __html: message.text }} /&gt;<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>A message can bring its own markup.</em></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">The template writes every value as text. A content security policy also keeps the browser from running any script, in case one page forgets.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/templates/account.html#L47">reference/templates/account.html</a></figcaption><ol><li><span class="n">47</span><code style="--lead:0">{% for row in messages %}</code></li><li class="marked"><span class="n">48</span><code style="--lead:0"><mark>&lt;li&gt;&lt;p&gt;&lt;strong&gt;{{ row.name }}&lt;/strong&gt; &lt;time&gt;{{ row.sent[:16] }}&lt;/time&gt;&lt;/p&gt;&lt;p&gt;{{ row.text }}&lt;/p&gt;&lt;/li&gt;<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Jinja escapes the value here.</em></li></ol></figure><figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L45">reference/app.py</a></figcaption><ol><li><span class="n">45</span><code style="--lead:0">response.headers['Content-Security-Policy'] = (</code></li><li class="marked"><span class="n">46</span><code style="--lead:4"><mark>"default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; "<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>No script may run.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L63"><code>test_markup_in_a_note_is_shown_as_text</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> Cross-site scripting</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html">OWASP: Cross Site Scripting Prevention</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="any-account" aria-labelledby="any-account-title">
+  <p class="print"><span>Finding 03</span> <span class="high">High</span> <span>Service</span></p>
+  <h2 id="any-account-title">Anyone can read any account</h2>
+  <p class="text">The service returns a full row to whoever knows a name. It never asks who is calling, and the row includes the password.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L222">backend-flask/app.py</a></figcaption><ol><li><span class="n">222</span><code style="--lead:0">@app.route('/api/user/&lt;username&gt;')</code></li><li><span class="n">223</span><code style="--lead:0">def get_user(username):</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">226</span><code style="--lead:4"><mark>cursor.execute("SELECT * FROM users WHERE username = %s", (username,))<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>No sign-in check, and every column.</em></li><li class="gap" aria-hidden="true"></li><li><span class="n">230</span><code style="--lead:4">return jsonify(user)</code></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">There is no address for other people’s accounts. The service looks up the signed-in member and selects only the columns that the page needs.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L165">reference/app.py</a></figcaption><ol><li><span class="n">165</span><code style="--lead:0">def member():</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">167</span><code style="--lead:4"><mark>return database().execute('SELECT id, name, balance FROM users WHERE id = ?', (session.get('user'),)).fetchone()<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>The session decides whose row this is.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L70"><code>test_an_account_opens_only_for_its_owner</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/862.html">CWE-862</a> Missing authorization</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html">OWASP: Authorization</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="passwords" aria-labelledby="passwords-title">
+  <p class="print"><span>Finding 04</span> <span class="high">High</span> <span>Database</span></p>
+  <h2 id="passwords-title">Passwords are stored as plain text</h2>
+  <p class="text">The table keeps passwords as people typed them. One copy of the database gives away every account, here and wherever the same password is used again.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/setup_db.sql#L9">backend-flask/setup_db.sql</a></figcaption><ol><li><span class="n">9</span><code style="--lead:0">CREATE TABLE IF NOT EXISTS users (</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">12</span><code style="--lead:4"><mark>password VARCHAR(50) NOT NULL,<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>Readable by anyone with a copy.</em></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">Only a salted scrypt hash is stored. The table refuses anything else, so a mistake in the code cannot save a plain password.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L160">reference/app.py</a></figcaption><ol><li><span class="n">160</span><code style="--lead:0">def add_member(db, name, password, balance=0):</code></li><li class="marked"><span class="n">161</span><code style="--lead:4"><mark>hashed = generate_password_hash(password)<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Slow, salted and one way.</em></li></ol></figure><figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/schema.sql#L5">reference/schema.sql</a></figcaption><ol><li><span class="n">5</span><code style="--lead:0">CREATE TABLE users (</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">8</span><code style="--lead:2"><mark>password TEXT NOT NULL CHECK (password LIKE 'scrypt:%'),<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Plain text is refused.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L76"><code>test_passwords_are_stored_as_salted_hashes</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/256.html">CWE-256</a> Plaintext storage of a password</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">OWASP: Password Storage</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="other-origins" aria-labelledby="other-origins-title">
+  <p class="print"><span>Finding 05</span> <span class="high">High</span> <span>Browser</span></p>
+  <h2 id="other-origins-title">Transfers trust requests from elsewhere</h2>
+  <p class="text">Any request with the session cookie can move money, also one that another origin on the same host started. The only check runs in one mode, and it trusts a header that every origin may send.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L136">backend-flask/app.py</a></figcaption><ol><li><span class="n">136</span><code style="--lead:0">def transfer():</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">138</span><code style="--lead:4"><mark>if SECURITY_MODE == 1:<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>Skipped in the default mode.</em></li><li><span class="n">139</span><code style="--lead:8">if request.headers.get('X-Requested-With') != 'XMLHttpRequest':</code></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">Each form carries a random token that belongs to the session. Other origins cannot read it, and the strict cookie stays behind when another site starts the request.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L28">reference/app.py</a></figcaption><ol><li><span class="n">28</span><code style="--lead:4">SESSION_COOKIE_SAMESITE='Strict',</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">33</span><code style="--lead:0"><mark>CSRFProtect(app)<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Checks every form.</em></li></ol></figure><figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/templates/account.html#L16">reference/templates/account.html</a></figcaption><ol><li><span class="n">16</span><code style="--lead:0">&lt;form class="row" method="post" action="{{ url_for('transfer') }}"&gt;</code></li><li class="marked"><span class="n">17</span><code style="--lead:2"><mark>&lt;input type="hidden" name="csrf_token" value="{{ csrf_token() }}"&gt;<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>The token travels in the form.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L83"><code>test_a_form_without_the_token_is_refused</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/352.html">CWE-352</a> Cross-site request forgery</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html">OWASP: Cross-Site Request Forgery Prevention</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="signing-key" aria-labelledby="signing-key-title">
+  <p class="print"><span>Finding 06</span> <span class="high">High</span> <span>Service</span></p>
+  <h2 id="signing-key-title">The signing key is in the source</h2>
+  <p class="text">Flask signs the session cookie with this key. Whoever can read the repository can sign a cookie in any member’s name.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L8">backend-flask/app.py</a></figcaption><ol><li><span class="n">8</span><code style="--lead:0">app = Flask(__name__)</code></li><li class="marked"><span class="n">9</span><code style="--lead:0"><mark>app.secret_key = "super_secret_lab_key"<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>Published, so no longer a key.</em></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">The key comes from the environment. Without one, each start creates a new random key. That signs everybody out and exposes nobody.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L24">reference/app.py</a></figcaption><ol><li class="marked"><span class="n">24</span><code style="--lead:0"><mark>SECRET_KEY=os.environ.get('SECRET_KEY') or secrets.token_hex(32),<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Set outside the code.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L95"><code>test_the_signing_key_stays_out_of_the_source</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/321.html">CWE-321</a> Hard-coded cryptographic key</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html">OWASP: Secrets Management</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="switch" aria-labelledby="switch-title">
+  <p class="print"><span>Finding 07</span> <span class="high">High</span> <span>Service</span></p>
+  <h2 id="switch-title">Anyone can switch the protections off</h2>
+  <p class="text">One request turns the lab’s checks on or off for everybody, and it needs no sign-in. That suits a classroom. In a service it would undo every other fix.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L49">backend-flask/app.py</a></figcaption><ol><li class="marked"><span class="n">49</span><code style="--lead:0"><mark>@app.route('/api/toggle-security', methods=['POST'])<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>No sign-in, no owner.</em></li><li><span class="n">50</span><code style="--lead:0">def toggle_security():</code></li><li class="gap" aria-hidden="true"></li><li><span class="n">52</span><code style="--lead:4">SECURITY_MODE = 1 if SECURITY_MODE == 0 else 0</code></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">The reference service has no such switch. A test compares its addresses with a fixed list, so a new one cannot slip in unnoticed.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L127">reference/tests/test_app.py</a></figcaption><ol><li><span class="n">127</span><code style="--lead:0">def test_no_route_can_weaken_the_service(app):</code></li><li><span class="n">128</span><code style="--lead:4">routes = {rule.rule for rule in app.url_map.iter_rules()}</code></li><li class="marked"><span class="n">129</span><code style="--lead:4"><mark>assert routes == {'/', '/sign-in', '/sign-out', '/account', '/transfers', '/messages', '/static/&lt;path:filename&gt;'}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>The full list of addresses.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L127"><code>test_no_route_can_weaken_the_service</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/306.html">CWE-306</a> Missing authentication for a critical function</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Secure_Product_Design_Cheat_Sheet.html">OWASP: Secure Product Design</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="cross-origin" aria-labelledby="cross-origin-title">
+  <p class="print"><span>Finding 08</span> <span class="medium">Medium</span> <span>Browser</span></p>
+  <h2 id="cross-origin-title">Every origin may use the session</h2>
+  <p class="text">The service answers every origin with its own name and allows cookies. A page from elsewhere may then read answers that were meant for the member.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L23">backend-flask/app.py</a></figcaption><ol><li><span class="n">23</span><code style="--lead:0">origin = request.headers.get('Origin')</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">25</span><code style="--lead:4"><mark>response.headers['Access-Control-Allow-Origin'] = origin<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>Repeats whichever origin asks.</em></li><li class="gap" aria-hidden="true"></li><li><span class="n">29</span><code style="--lead:0">response.headers['Access-Control-Allow-Credentials'] = 'true'</code></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">Pages and service share one origin, so the reference service sends no cross-origin headers at all.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L90">reference/tests/test_app.py</a></figcaption><ol><li><span class="n">90</span><code style="--lead:0">def test_other_origins_are_not_invited(client):</code></li><li><span class="n">91</span><code style="--lead:4">page = client.get('/sign-in', base_url='https://localhost', headers={'Origin': 'https://elsewhere.example'})</code></li><li class="marked"><span class="n">92</span><code style="--lead:4"><mark>assert not [name for name, _ in page.headers if name.startswith('Access-Control-')]<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>No header, no invitation.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L90"><code>test_other_origins_are_not_invited</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/942.html">CWE-942</a> Permissive cross-domain policy</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html">OWASP: HTML5 Security</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="cookie" aria-labelledby="cookie-title">
+  <p class="print"><span>Finding 09</span> <span class="medium">Medium</span> <span>Browser</span></p>
+  <h2 id="cookie-title">Scripts can read the session cookie</h2>
+  <p class="text">The cookie is open to scripts and also travels over plain HTTP. A single injected script could copy the whole session.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L12">backend-flask/app.py</a></figcaption><ol><li><span class="n">12</span><code style="--lead:0">app.config.update(</code></li><li class="gap" aria-hidden="true"></li><li><span class="n">14</span><code style="--lead:4">SESSION_COOKIE_SECURE=False,</code></li><li class="marked"><span class="n">15</span><code style="--lead:4"><mark>SESSION_COOKIE_HTTPONLY=False<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>Open to every script.</em></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">The browser keeps the cookie away from scripts, sends it only over a protected connection and ties it to this one host.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L25">reference/app.py</a></figcaption><ol><li><span class="n">25</span><code style="--lead:0">SESSION_COOKIE_NAME='__Host-session',</code></li><li class="marked"><span class="n">26</span><code style="--lead:0"><mark>SESSION_COOKIE_HTTPONLY=True,<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Closed to scripts.</em></li><li><span class="n">27</span><code style="--lead:0">SESSION_COOKIE_SECURE=True,</code></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L102"><code>test_scripts_cannot_read_the_session_cookie</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/1004.html">CWE-1004</a> Sensitive cookie without HttpOnly</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html">OWASP: Session Management</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="tries" aria-labelledby="tries-title">
+  <p class="print"><span>Finding 10</span> <span class="medium">Medium</span> <span>Service</span></p>
+  <h2 id="tries-title">Sign-in can be tried without limit</h2>
+  <p class="text">Nothing counts failed attempts. A program can try passwords as fast as the service answers, and keep it busy for everybody else.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L57">backend-flask/app.py</a></figcaption><ol><li class="marked"><span class="n">57</span><code style="--lead:0"><mark>@app.route('/api/login', methods=['POST'])<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>No limit on this address.</em></li><li><span class="n">58</span><code style="--lead:0">def login():</code></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">After five tries in a minute, the service answers 429 without looking at the password. Unknown names take as long as known ones, so the timing gives nothing away.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L68">reference/app.py</a></figcaption><ol><li><span class="n">68</span><code style="--lead:0">@app.route('/sign-in', methods=['GET', 'POST'])</code></li><li class="marked"><span class="n">69</span><code style="--lead:0"><mark>@limiter.limit('5 per minute', methods=['POST'])<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Five tries, then wait.</em></li><li><span class="n">70</span><code style="--lead:0">def sign_in():</code></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L108"><code>test_the_sixth_try_in_a_minute_waits</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/307.html">CWE-307</a> Unlimited authentication attempts</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html">OWASP: Authentication</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="amounts" aria-labelledby="amounts-title">
+  <p class="print"><span>Finding 11</span> <span class="medium">Medium</span> <span>Service</span></p>
+  <h2 id="amounts-title">A transfer can be negative</h2>
+  <p class="text">The amount becomes a number and is never checked. A negative one adds money to the sender, and nothing compares it with the balance.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L150">backend-flask/app.py</a></figcaption><ol><li class="marked"><span class="n">150</span><code style="--lead:4"><mark>amount = float(amount_str)<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>Any number is accepted.</em></li><li class="gap" aria-hidden="true"></li><li><span class="n">167</span><code style="--lead:0">cursor.execute("UPDATE users SET balance = balance - %s WHERE username = %s", (amount, user))</code></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">Only positive amounts with two decimals pass. The database takes the money in one step, and only if the balance covers it.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L117">reference/app.py</a></figcaption><ol><li class="marked"><span class="n">117</span><code style="--lead:16"><mark>'UPDATE users SET balance = balance - ? WHERE id = ? AND balance &gt;= ?', (amount, g.user['id'], amount)<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Never below zero.</em></li><li class="gap" aria-hidden="true"></li><li><span class="n">180</span><code style="--lead:0">def cents(text):</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">186</span><code style="--lead:4"><mark>if not amount.is_finite() or amount != amount.to_integral_value() or not 0 &lt; amount &lt;= LARGEST_TRANSFER:<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Positive and finite.</em></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L114"><code>test_a_transfer_needs_a_positive_amount_that_is_there</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/1284.html">CWE-1284</a> Quantity not validated</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html">OWASP: Input Validation</a></dd></div>
+  </dl>
+</article>
+<article class="sheet" id="errors" aria-labelledby="errors-title">
+  <p class="print"><span>Finding 12</span> <span class="low">Low</span> <span>Page</span></p>
+  <h2 id="errors-title">Errors repeat the database’s message</h2>
+  <p class="text">The visitor receives the database’s own words. They describe tables and queries that are nobody else’s business.</p>
+  <h3 class="red">In the lab</h3>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/backend-flask/app.py#L86">backend-flask/app.py</a></figcaption><ol><li><span class="n">86</span><code style="--lead:0">except Exception as e:</code></li><li class="marked"><span class="n">87</span><code style="--lead:4"><mark>return jsonify({"success": False, "error": str(e)}), 500<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>Internal details go to the visitor.</em></li></ol></figure>
+  <h3 class="blue">In the reference service</h3>
+  <p class="text">The visitor gets a short, general page. The details go to the server log, where they help.</p>
+  <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L60">reference/app.py</a></figcaption><ol><li><span class="n">60</span><code style="--lead:0">def fail(error):</code></li><li class="marked"><span class="n">61</span><code style="--lead:4"><mark>app.logger.exception('Request failed', exc_info=error)<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Details stay in the log.</em></li><li><span class="n">62</span><code style="--lead:4">return render_template('error.html', code=500), 500</code></li></ol></figure>
+  <dl>
+    <div><dt>Proved by</dt><dd><a href="https://github.com/walidchy/security-lab/blob/main/reference/tests/test_app.py#L120"><code>test_error_details_stay_in_the_log</code></a></dd></div>
+    <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/209.html">CWE-209</a> Error message with sensitive details</dd></div>
+    <div><dt>Read more</dt><dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html">OWASP: Error Handling</a></dd></div>
+  </dl>
+</article>
+</main>
+</body>
+</html>
