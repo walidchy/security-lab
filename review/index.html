@@ -6,16 +6,7 @@
   <title>Security Lab · Code review</title>
   <meta name="description" content="Twelve weak spots in a deliberately vulnerable app, each beside its fix and the test that proves it.">
   <meta name="theme-color" content="#1d4a40">
-  <meta property="og:title" content="Security Lab · Code review">
-  <meta property="og:description" content="Twelve weak spots in a deliberately vulnerable app, each beside its fix and the test that proves it.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://walidchyboub.com/demos/security-lab/">
-  <meta property="og:image" content="https://walidchyboub.com/demos/security-lab/share.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="canonical" href="https://walidchyboub.com/demos/security-lab/">
-  <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="review.css">
   <script src="review.js" defer></script>
 </head>
@@ -57,7 +48,7 @@
   <h2 id="messages-title">Messages are shown as HTML</h2>
   <p class="text">The page inserts each message as HTML. What one visitor writes can change the page that every other visitor sees.</p>
   <h3 class="red">In the lab</h3>
-  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/frontend-react/src/components/Dashboard.jsx#L80">frontend-react/src/components/Dashboard.jsx</a></figcaption><ol><li><span class="n">80</span><code style="--lead:0">{messages.map(message =&gt; (</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">83</span><code style="--lead:4"><mark>&lt;div dangerouslySetInnerHTML={{ __html: message.text }} /&gt;<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>A message can bring its own markup.</em></li></ol></figure>
+  <figure class="before"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/frontend-react/src/components/Dashboard.jsx#L78">frontend-react/src/components/Dashboard.jsx</a></figcaption><ol><li><span class="n">78</span><code style="--lead:0">{messages.map(message =&gt; (</code></li><li class="gap" aria-hidden="true"></li><li class="marked"><span class="n">81</span><code style="--lead:4"><mark>&lt;div dangerouslySetInnerHTML={{ __html: message.text }} /&gt;<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M9 2C3 2 .5 14 .5 50 .5 88 2 97 7 98 38 102 70 100 95 98 99 97 99.5 84 99.5 48 99.5 13 98 3 93 2 62-2 30 0 4 7"/></svg></mark></code><em>A message can bring its own markup.</em></li></ol></figure>
   <h3 class="blue">In the reference service</h3>
   <p class="text">The template writes every value as text. A content security policy also keeps the browser from running any script, in case one page forgets.</p>
   <figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/templates/account.html#L47">reference/templates/account.html</a></figcaption><ol><li><span class="n">47</span><code style="--lead:0">{% for row in messages %}</code></li><li class="marked"><span class="n">48</span><code style="--lead:0"><mark>&lt;li&gt;&lt;p&gt;&lt;strong&gt;{{ row.name }}&lt;/strong&gt; &lt;time&gt;{{ row.sent[:16] }}&lt;/time&gt;&lt;/p&gt;&lt;p&gt;{{ row.text }}&lt;/p&gt;&lt;/li&gt;<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>Jinja escapes the value here.</em></li></ol></figure><figure class="after"><figcaption><a href="https://github.com/walidchy/security-lab/blob/main/reference/app.py#L45">reference/app.py</a></figcaption><ol><li><span class="n">45</span><code style="--lead:0">response.headers['Content-Security-Policy'] = (</code></li><li class="marked"><span class="n">46</span><code style="--lead:4"><mark>"default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; "<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 97C24 92 44 101 62 95 78 91 90 98 100 93"/></svg></mark></code><em>No script may run.</em></li></ol></figure>

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as api from '../services/api';
 
-const review = 'https://walidchyboub.com/demos/security-lab/';
-
 export default function Dashboard({ user, onLogout }) {
   const [account, setAccount] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -60,7 +58,7 @@ export default function Dashboard({ user, onLogout }) {
           <p className="email">{account?.email}</p>
           <form onSubmit={event => send(event, ({ amount, to }) => api.transferFunds(amount, to), 'The transfer is done.')}>
             <h2>Send money</h2>
-            <a className="pen" href={`${review}#other-origins`}>Findings 05 and 11</a>
+            <p className="pen">Findings 05 and 11 in the review</p>
             <div className="pair">
               <div><label htmlFor="to">Recipient</label><input id="to" name="to" required /></div>
               <div><label htmlFor="amount">Amount in dollars</label><input id="amount" name="amount" type="number" step="0.01" required /></div>
@@ -75,7 +73,7 @@ export default function Dashboard({ user, onLogout }) {
         </section>
         <section className="sheet" aria-labelledby="board">
           <h2 id="board">Messages for everyone</h2>
-          <a className="pen" href={`${review}#messages`}>Finding 02</a>
+          <p className="pen">Finding 02 in the review</p>
           <ul className="messages">
             {messages.map(message => (
               <li key={message.id}>

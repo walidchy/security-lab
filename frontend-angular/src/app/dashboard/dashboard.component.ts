@@ -24,7 +24,7 @@ interface Message { id: number; user: string; text: string; time: string }
         <p class="email">{{ account()?.email }}</p>
         <form (submit)="send($event, 'transfer', 'The transfer is done.')">
           <h2>Send money</h2>
-          <a class="pen" [href]="review + '#other-origins'">Findings 05 and 11</a>
+          <p class="pen">Findings 05 and 11 in the review</p>
           <div class="pair">
             <div><label for="to">Recipient</label><input id="to" name="to" required></div>
             <div><label for="amount">Amount in dollars</label><input id="amount" name="amount" type="number" step="0.01" required></div>
@@ -39,7 +39,7 @@ interface Message { id: number; user: string; text: string; time: string }
       </section>
       <section class="sheet" aria-labelledby="board">
         <h2 id="board">Messages for everyone</h2>
-        <a class="pen" [href]="review + '#messages'">Finding 02</a>
+        <p class="pen">Finding 02 in the review</p>
         <ul class="messages">
           @for (message of messages(); track message.id) {
             <li>
@@ -59,7 +59,6 @@ interface Message { id: number; user: string; text: string; time: string }
 export class DashboardComponent implements OnInit {
   readonly user = input.required<string>();
   readonly logout = output<void>();
-  protected readonly review = 'https://walidchyboub.com/demos/security-lab/';
   protected readonly account = signal<Account | null>(null);
   protected readonly messages = signal<Message[]>([]);
   protected readonly notice = signal<{ kind: string; text: string } | null>(null);
