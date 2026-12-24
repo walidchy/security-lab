@@ -2,6 +2,9 @@
 CREATE DATABASE IF NOT EXISTS attaque_lab;
 USE attaque_lab;
 
+-- Running this file again puts the lab back to its first state.
+DROP TABLE IF EXISTS comments, users;
+
 -- Create Users Table
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
