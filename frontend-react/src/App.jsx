@@ -1,33 +1,18 @@
-import React, { useState } from 'react';
-import Login from './components/Login';
+import { useState } from 'react';
 import Dashboard from './components/Dashboard';
+import Login from './components/Login';
 
-function App() {
-  const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem('user');
-    return savedUser;
-  });
+export default function App() {
+  const [user, setUser] = useState(() => localStorage.getItem('user'));
 
-  const handleLogin = (username) => {
-    const cleanUser = String(username);
-    localStorage.setItem('user', cleanUser);
-    setUser(cleanUser);
+  const signIn = username => {
+    localStorage.setItem('user', username);
+    setUser(username);
   };
-
-  const handleLogout = () => {
+  const signOut = () => {
     localStorage.removeItem('user');
     setUser(null);
   };
 
-  return (
-    <div className="App">
-      {user ? (
-        <Dashboard user={user} onLogout={handleLogout} />
-      ) : (
-        <Login onLogin={handleLogin} />
-      )}
-    </div>
-  );
+  return user ? <Dashboard user={user} onLogout={signOut} /> : <Login onLogin={signIn} />;
 }
-
-export default App;

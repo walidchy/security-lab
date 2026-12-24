@@ -1,87 +1,48 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { login } from '../services/api';
 
-const Login = ({ onLogin }) => {
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState(null);
+export default function Login({ onLogin }) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError(null);
-        try {
-            const res = await login(username, password);
-            if (res.success && res.user && res.user.username) {
-                // FORCE use of backend username to avoid payload contamination
-                onLogin(String(res.user.username));
-            } else {
-                setError('Login succeeded but user data is missing (Check server console).');
-            }
-        } catch (err) {
-            setError('Invalid credentials.');
-        }
-    };
+  const submit = async event => {
+    event.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const { user } = await login(username, password);
+      onLogin(user.username);
+    } catch (problem) {
+      setError(problem.response?.status === 401
+        ? 'The username or the password is wrong.'
+        : 'The lab service does not answer on port 5000. Start it and try again.');
+      setBusy(false);
+    }
+  };
 
-    return (
-        <div style={{
-            minHeight: '100vh',
-            boxSizing: 'border-box',
-            padding: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)',
-            fontFamily: 'Segoe UI, sans-serif'
-        }}>
-            <div style={{
-                background: 'white',
-                boxSizing: 'border-box',
-                padding: 'clamp(20px, 6vw, 40px)',
-                borderRadius: '20px',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-                width: '100%',
-                maxWidth: '400px'
-            }}>
-                <h2 style={{ textAlign: 'center', color: '#1e3c72', marginBottom: '30px' }}>React Victim App</h2>
-                <form onSubmit={handleSubmit}>
-                    <div style={{ marginBottom: '20px' }}>
-                        <label htmlFor="username" style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#425aab' }}>Username</label>
-                        <input
-                            type="text"
-                            id="username"
-                            autoComplete="username"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            style={{ width: '100%', padding: '12px', border: '2px solid #ddd', borderRadius: '8px', boxSizing: 'border-box' }}
-                        />
-                    </div>
-                    <div style={{ marginBottom: '25px' }}>
-                        <label htmlFor="password" style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#425aab' }}>Password</label>
-                        <input
-                            type="password"
-                            id="password"
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            style={{ width: '100%', padding: '12px', border: '2px solid #ddd', borderRadius: '8px', boxSizing: 'border-box' }}
-                        />
-                    </div>
-                    <button type="submit" style={{
-                        width: '100%',
-                        padding: '12px',
-                        background: '#2a5298',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '8px',
-                        fontSize: '16px',
-                        fontWeight: 'bold',
-                        cursor: 'pointer'
-                    }}>Sign In</button>
-                    {error && <p role="alert" style={{ color: '#b91c1c', marginTop: '15px', textAlign: 'center' }}>{error}</p>}
-                </form>
-            </div>
+  return (
+    <main className="desk">
+      <form className="sheet" onSubmit={submit}>
+        <p className="print"><span>Security Lab</span><span>React client</span></p>
+        <h1>Sign in</h1>
+        <p>Vulnerable on purpose. Use it on your own computer, with fictional data.</p>
+        <div>
+          <label htmlFor="username">Username</label>
+          <input id="username" autoComplete="username" autoCapitalize="none" required value={username} onChange={event => setUsername(event.target.value)} />
         </div>
-    );
-};
-
-export default Login;
+        <div>
+          <label htmlFor="password">Password</label>
+          <div className="secret">
+            <input id="password" type={visible ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
+            <button type="button" aria-pressed={visible} aria-label="Show password" onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button>
+          </div>
+        </div>
+        {error && <p className="note error" role="alert">{error}</p>}
+        <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+    </main>
+  );
+}
