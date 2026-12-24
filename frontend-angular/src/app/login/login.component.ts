@@ -1,48 +1,52 @@
-import { Component, EventEmitter, Output } from '@angular/core';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, output, signal } from '@angular/core';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
-  imports: [CommonModule, FormsModule, HttpClientModule],
   template: `
-    <main class="login-page">
-      <section class="login-card" aria-label="Angular sign in">
-        <h2 style="text-align: center; color: #00b09b; margin-bottom: 30px;">Angular Victim App</h2>
-        <form (submit)="handleLogin()">
-          <div style="margin-bottom: 20px;">
-            <label for="username">Username</label>
-            <input id="username" name="username" autocomplete="username" [(ngModel)]="username" />
+    <main class="desk">
+      <form class="sheet" (submit)="submit($event, username.value, password.value)">
+        <p class="print"><span>Security Lab</span><span>Angular client</span></p>
+        <h1>Sign in</h1>
+        <p>Vulnerable on purpose. Use it on your own computer, with fictional data.</p>
+        <div>
+          <label for="username">Username</label>
+          <input id="username" autocomplete="username" autocapitalize="none" required #username>
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <div class="secret">
+            <input id="password" [type]="visible() ? 'text' : 'password'" autocomplete="current-password" required #password>
+            <button type="button" [attr.aria-pressed]="visible()" aria-label="Show password" (click)="visible.set(!visible())">{{ visible() ? 'Hide' : 'Show' }}</button>
           </div>
-          <div style="margin-bottom: 25px;">
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" [(ngModel)]="password" />
-          </div>
-          <button type="submit" style="width: 100%; padding: 12px; background: #00b09b; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;">Sign In</button>
-          <p *ngIf="error" role="alert" style="color: #b91c1c; margin-top: 15px; text-align: center;">{{error}}</p>
-        </form>
-      </section>
+        </div>
+        @if (error()) {
+          <p class="note error" role="alert">{{ error() }}</p>
+        }
+        <button [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+      </form>
     </main>
   `,
-  styleUrl: './login.component.css',
 })
 export class LoginComponent {
-  username = '';
-  password = '';
-  error: string | null = null;
-  @Output() loginSuccess = new EventEmitter<string>();
+  readonly loginSuccess = output<string>();
+  protected readonly visible = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  private readonly http = inject(HttpClient);
 
-  constructor(private http: HttpClient) { }
-
-  handleLogin() {
-    this.http.post<any>('http://localhost:5000/api/login', {
-      username: this.username,
-      password: this.password,
-    }, { withCredentials: true }).subscribe({
-      next: (res) => { if (res.success) this.loginSuccess.emit(res.user.username); },
-      error: () => { this.error = 'Invalid credentials'; }
+  protected submit(event: Event, username: string, password: string) {
+    event.preventDefault();
+    this.error.set('');
+    this.busy.set(true);
+    this.http.post<{ user: { username: string } }>('http://localhost:5000/api/login', { username, password }, { withCredentials: true }).subscribe({
+      next: ({ user }) => this.loginSuccess.emit(user.username),
+      error: (problem: HttpErrorResponse) => {
+        this.error.set(problem.status === 401
+          ? 'The username or the password is wrong.'
+          : 'The lab service does not answer on port 5000. Start it and try again.');
+        this.busy.set(false);
+      },
     });
   }
 }

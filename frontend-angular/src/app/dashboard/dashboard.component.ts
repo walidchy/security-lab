@@ -1,149 +1,114 @@
-import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Component, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { CommonModule } from '@angular/common';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
+
+interface Account { balance: string; email: string }
+interface Message { id: number; user: string; text: string; time: string }
 
 @Component({
-    selector: 'app-dashboard',
-    standalone: true,
-    imports: [CommonModule, HttpClientModule, FormsModule],
-    template: `
-    <div [style]="styles.container">
-        <!-- Unified Nav -->
-        <div [style]="styles.nav">
-            <h2 style="margin: 0;">🛡️ Angular Victim Station</h2>
-            <div>
-                <span style="margin-right: 20px;">Logged in as: <strong>{{user}}</strong></span>
-                <button (click)="logout.emit()" style="background: transparent; border: 1px solid white; color: white; padding: 5px 15px; border-radius: 6px; cursor: pointer;">Logout</button>
-            </div>
-        </div>
-
-        <div [style]="styles.grid">
-            <!-- Asset Summary -->
-            <div [style]="styles.card">
-                <h3 style="margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px;">📋 Account Status</h3>
-                <div *ngIf="userData">
-                    <div style="font-size: 32px; font-weight: bold; color: #16a085; margin: 20px 0;">
-                        \${{userData.balance}}
-                    </div>
-                    <div style="color: #666; fontSize: 14px;">
-                        Security Alert Email:<br/>
-                        <strong style="color: #333;">{{userData.email}}</strong>
-                    </div>
-                </div>
-
-                <h3 style="margin-top: 40px; border-bottom: 2px solid #eee; padding-bottom: 10px;">Security Health</h3>
-                <div style="margin-top: 10px;">
-                    <div style="margin-bottom: 10px;">
-                        <span [style]="styles.tag" style="background: #fbefcc; color: #d35400;">XSS: PERSISTENT THREAT</span>
-                    </div>
-                    <div>
-                        <span [style]="styles.tag" style="background: #f8d7da; color: #c0392b;">CSRF: UNPROTECTED</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Main Interaction Desk -->
-            <div [style]="styles.card">
-                <div style="margin-bottom: 20px; display: flex; gap: 10px; border-bottom: 2px solid #eee; padding-bottom: 15px;">
-                    <button (click)="activeTab = 'chat'" [style.background]="activeTab === 'chat' ? '#16a085' : '#ccc'" [style]="styles.tabBtn">💬 Live Feed</button>
-                    <button (click)="activeTab = 'bank'" [style.background]="activeTab === 'bank' ? '#16a085' : '#ccc'" [style]="styles.tabBtn">🏦 Fast-Pay</button>
-                    <button (click)="activeTab = 'security'" [style.background]="activeTab === 'security' ? '#16a085' : '#ccc'" [style]="styles.tabBtn">🔐 Identity</button>
-                </div>
-
-                <div *ngIf="activeTab === 'chat'">
-                    <h3 style="margin-top: 0;">Global Activity (Vulnerable to Stored XSS)</h3>
-                    <div [style]="styles.messageBox">
-                        <div *ngFor="let m of messages" style="padding: 10px; border-bottom: 1px solid #eee;">
-                            <strong style="color: #16a085;">{{m.user}}:</strong>
-                            <!-- SECURITY VULNERABILITY: Stored XSS using bypassSecurityTrustHtml -->
-                            <div [innerHTML]="sanitize(m.text)" style="margin-top: 5px; padding-left: 10px;"></div>
-                            <div style="font-size: 10px; color: #999; text-align: right;">{{m.time | date:'shortTime'}}</div>
-                        </div>
-                    </div>
-                    <form (submit)="postMessage()">
-                        <textarea name="newMsg" [(ngModel)]="newMessage" style="width: 100%; height: 80px; padding: 10px; border: 1px solid #ddd; border-radius: 8px; resize: none;" placeholder="Post to global feed..."></textarea>
-                        <button type="submit" [style]="styles.actionBtn">Push Message</button>
-                    </form>
-                </div>
-
-                <div *ngIf="activeTab === 'bank'">
-                    <h3>One-Click Fund Transfer (CSRF Vulnerable)</h3>
-                    <form #transferForm="ngForm" (submit)="handleTransfer(transferForm.value)">
-                        <input name="to" ngModel style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 8px;" placeholder="Target Account Name" />
-                        <input name="amount" ngModel type="number" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 8px;" placeholder="Transfer Amount ($)" />
-                        <button type="submit" [style]="styles.actionBtn">Execute Transfer</button>
-                    </form>
-                </div>
-
-                <div *ngIf="activeTab === 'security'">
-                    <h3>Account Security Settings</h3>
-                    <form #emailForm="ngForm" (submit)="updateEmail(emailForm.value)">
-                        <input name="email" ngModel type="email" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 8px;" placeholder="Enter new recovery email" />
-                        <button type="submit" [style]="styles.actionBtn">Confirm Update</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-    `
+  selector: 'app-dashboard',
+  imports: [DatePipe],
+  template: `
+    <header class="bar">
+      <strong><img src="mark.svg" alt="">Security Lab, Angular client</strong>
+      <p>Signed in as {{ user() }} <button (click)="logout.emit()">Sign out</button></p>
+    </header>
+    <main class="account">
+      @if (notice(); as note) {
+        <p class="note {{ note.kind }}" role="status">{{ note.text }}</p>
+      }
+      <section class="sheet" aria-labelledby="balance">
+        <h1 id="balance">Your account</h1>
+        <p class="amount">{{ account() ? '$' + account()?.balance : '…' }}</p>
+        <p class="email">{{ account()?.email }}</p>
+        <form (submit)="send($event, 'transfer', 'The transfer is done.')">
+          <h2>Send money</h2>
+          <a class="pen" [href]="review + '#other-origins'">Findings 05 and 11</a>
+          <div class="pair">
+            <div><label for="to">Recipient</label><input id="to" name="to" required></div>
+            <div><label for="amount">Amount in dollars</label><input id="amount" name="amount" type="number" step="0.01" required></div>
+          </div>
+          <button>Send</button>
+        </form>
+        <form (submit)="send($event, 'update-profile', 'The new address is saved.')">
+          <h2>Change your email address</h2>
+          <div><label for="email">New address</label><input id="email" name="email" type="email" required></div>
+          <button>Save</button>
+        </form>
+      </section>
+      <section class="sheet" aria-labelledby="board">
+        <h2 id="board">Messages for everyone</h2>
+        <a class="pen" [href]="review + '#messages'">Finding 02</a>
+        <ul class="messages">
+          @for (message of messages(); track message.id) {
+            <li>
+              <p><strong>{{ message.user }}</strong><time>{{ message.time | date: 'mediumTime' }}</time></p>
+              <div [innerHTML]="sanitize(message.text)"></div>
+            </li>
+          }
+        </ul>
+        <form (submit)="post($event, text)">
+          <div><label for="message">Your message</label><textarea id="message" rows="2" #text></textarea></div>
+          <button>Post</button>
+        </form>
+      </section>
+    </main>
+  `,
 })
 export class DashboardComponent implements OnInit {
-    @Input() user: string = '';
-    @Output() logout = new EventEmitter<void>();
+  readonly user = input.required<string>();
+  readonly logout = output<void>();
+  protected readonly review = 'https://walidchyboub.com/demos/security-lab/';
+  protected readonly account = signal<Account | null>(null);
+  protected readonly messages = signal<Message[]>([]);
+  protected readonly notice = signal<{ kind: string; text: string } | null>(null);
+  private readonly api = 'http://localhost:5000/api/';
+  private readonly http = inject(HttpClient);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly destroyed = inject(DestroyRef);
 
-    userData: any;
-    messages: any[] = [];
-    newMessage: string = '';
-    activeTab: string = 'chat';
+  ngOnInit() {
+    this.load();
+    this.loadMessages();
+    const timer = setInterval(() => this.loadMessages(), 3000);
+    this.destroyed.onDestroy(() => clearInterval(timer));
+  }
 
-    constructor(private sanitizer: DomSanitizer, private http: HttpClient) { }
+  protected sanitize(html: string): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(html);
+  }
 
-    ngOnInit() {
-        this.fetchUser();
-        this.fetchMessages();
-        setInterval(() => this.fetchMessages(), 3000);
-    }
+  protected send(event: Event, path: string, done: string) {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    this.http.post(this.api + path, Object.fromEntries(new FormData(form)), { withCredentials: true }).subscribe({
+      next: () => {
+        this.notice.set({ kind: 'done', text: done });
+        form.reset();
+        this.load();
+      },
+      error: () => this.notice.set({ kind: 'error', text: 'The lab service refused this request.' }),
+    });
+  }
 
-    sanitize(html: string): SafeHtml {
-        return this.sanitizer.bypassSecurityTrustHtml(html);
-    }
+  protected post(event: Event, field: HTMLTextAreaElement) {
+    event.preventDefault();
+    if (!field.value) return;
+    this.http.post(this.api + 'messages', { user: this.user(), text: field.value }).subscribe(() => {
+      field.value = '';
+      this.loadMessages();
+    });
+  }
 
-    fetchUser() {
-        this.http.get<any>(`http://localhost:5000/api/user/${this.user}`)
-            .subscribe(data => this.userData = data);
-    }
+  private load() {
+    this.http.get<Account>(this.api + 'user/' + this.user()).subscribe({
+      next: account => this.account.set(account),
+      error: () => this.notice.set({ kind: 'error', text: 'The lab service does not answer on port 5000. Start it and reload the page.' }),
+    });
+  }
 
-    fetchMessages() {
-        this.http.get<any[]>('http://localhost:5000/api/messages')
-            .subscribe(data => this.messages = data);
-    }
-
-    postMessage() {
-        if (!this.newMessage) return;
-        this.http.post('http://localhost:5000/api/messages', { user: this.user, text: this.newMessage })
-            .subscribe(() => { this.newMessage = ''; this.fetchMessages(); });
-    }
-
-    handleTransfer(val: any) {
-        this.http.post('http://localhost:5000/api/transfer', val, { withCredentials: true })
-            .subscribe(() => this.fetchUser());
-    }
-
-    updateEmail(val: any) {
-        this.http.post('http://localhost:5000/api/update-profile', val, { withCredentials: true })
-            .subscribe(() => this.fetchUser());
-    }
-
-    styles: any = {
-        container: { minHeight: '100vh', background: '#f8fafc', padding: '20px', fontFamily: 'Segoe UI, sans-serif' },
-        nav: { background: '#10b981', color: 'white', padding: '15px 30px', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' },
-        grid: { display: 'grid', gridTemplateColumns: 'minmax(250px, 300px) 1fr', gap: '20px' },
-        card: { background: 'white', padding: '25px', borderRadius: '15px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' },
-        tag: { padding: '5px 12px', borderRadius: '15px', fontSize: '11px', fontWeight: 'bold' },
-        tabBtn: { padding: '8px 16px', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', transition: '0.2s' },
-        messageBox: { height: '300px', overflowY: 'auto', background: '#f1f5f9', borderRadius: '10px', padding: '15px', marginBottom: '20px' },
-        actionBtn: { padding: '10px 20px', background: '#059669', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }
-    };
+  private loadMessages() {
+    this.http.get<Message[]>(this.api + 'messages').subscribe({ next: messages => this.messages.set(messages), error: () => undefined });
+  }
 }

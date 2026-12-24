@@ -1,27 +1,18 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { LoginComponent } from './login/login.component';
+import { Component, signal } from '@angular/core';
 import { DashboardComponent } from './dashboard/dashboard.component';
+import { LoginComponent } from './login/login.component';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [CommonModule, LoginComponent, DashboardComponent],
+  imports: [LoginComponent, DashboardComponent],
   template: `
-    <app-login *ngIf="!user" (loginSuccess)="handleLogin($event)"></app-login>
-    <app-dashboard *ngIf="user" [user]="user" (logout)="handleLogout()"></app-dashboard>
+    @if (user(); as name) {
+      <app-dashboard [user]="name" (logout)="user.set('')" />
+    } @else {
+      <app-login (loginSuccess)="user.set($event)" />
+    }
   `,
-  styleUrls: ['./app.component.css']
 })
 export class AppComponent {
-  title = 'angular-app';
-  user: string | null = null;
-
-  handleLogin(username: string) {
-    this.user = username;
-  }
-
-  handleLogout() {
-    this.user = null;
-  }
+  protected readonly user = signal('');
 }
