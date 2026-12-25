@@ -6,9 +6,13 @@ A small money app that is **vulnerable on purpose**, the same app written safely
 
 **Keep the lab on your own computer and use fictional data. Never publish it as a service.**
 
-![The cover of the code review: twelve findings placed on the way of a request](docs/screenshots/review.webp)
+![Attacker Portal design preview with field values hidden](docs/screenshots/portal.webp)
+
+*This static preview shows the proposed Attacker Portal design. The local portal in this repository still uses its original theme.*
 
 ## Start with the review
+
+![The cover of the code review: twelve findings placed on the way of a request](docs/screenshots/review.webp)
 
 Open [`review/index.html`](review/index.html) in a browser. It needs no server.
 
